@@ -40,7 +40,7 @@ Click through these step by step in your browser:
 | Small slide switch | On/off, and protects the board when you plug in USB |
 | 2 equal resistors (e.g. 100 kΩ) | Optional, for battery % |
 | Thin wire, solder, heat-shrink, hot glue, foam tape | |
-| 3D printed case | In [`case/`](case/) |
+| 3D printed case | [`case/desk-buddy-case.zip`](case/desk-buddy-case.zip) (unzip to get the STL) |
 
 ## Wiring
 
