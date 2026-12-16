@@ -19,7 +19,7 @@ Built step by step on an **ESP32-C3 Super Mini** with a **0.96" OLED** screen, a
 - **Bluetooth** with the Android **Chronos** app: wakes up happy when you arrive, gets sleepy when you leave, shows notifications and incoming calls.
 - **Low-battery icon** on the eyes screen (needs the 2-resistor divider, see step 6).
 
-All times can be changed at the top of [`eyes/eyes.ino`](eyes/eyes.ino) under `settings you can change`.
+ at the top of [`eyes/eyes.ino`](eyes/eyes.ino) under `settings you can change`.
 
 ## Parts
 
@@ -76,7 +76,7 @@ Each step adds one thing and has a test sketch, so you always know what works.
 Plug the ESP32-C3 into USB and upload [`hello/hello.ino`](hello/hello.ino). The blue LED blinks and the serial monitor prints "Desk Buddy alive!".
 
 ### Step 2: screen
-Wire the OLED (4 wires above). Upload [`oled-test/oled-test.ino`](oled-test/oled-test.ino): it scans I2C and tries both SSD1306 and SH1106 drivers, so you find out which chip you have. Visual guide: [`docs/oled-wiring.html`](docs/oled-wiring.html).
+Wire the OLED (4 wires above). Upload [`oled-test/oled-test.ino`](oled-test/oled-test.ino): it scans I2C and tries both SSD1306 and SH1106 drivers, so you find out which chip you have. Interactive visual guide: [open the OLED wiring guide](https://manojkanur.github.io/desk-buddy/docs/oled-wiring.html).
 
 ### Step 3: eyes
 Upload [`eyes/eyes.ino`](eyes/eyes.ino) (see "Upload" below). Two eyes blink and look around.
@@ -88,7 +88,7 @@ Wire the touch sensor. Tap: the mood changes. If nothing happens, upload [`pinfi
 Copy `eyes/secrets.example.h` to `eyes/secrets.h` and put your Wi-Fi name and password in it. Upload again. Double tap shows the time (India time by default; change both `IST-5:30` in the code for another time zone).
 
 ### Step 6: battery
-Visual guide with every wire: [`docs/battery.html`](docs/battery.html).
+Interactive visual guide with every wire: [open the battery guide](https://manojkanur.github.io/desk-buddy/docs/battery.html).
 
 - Battery to TP4056 **B+ / B−**, TP4056 **OUT+ → switch → ESP32 5V**, **OUT− → G**.
 - **The TP4056 charges at 1 A by default.** That is too much for a battery under about 1000 mAh. For small batteries, change the R-PROG resistor on the board for a lower current, or use a 1000 mAh+ battery.
