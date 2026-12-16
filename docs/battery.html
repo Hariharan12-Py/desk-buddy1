@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desk Buddy: battery power</title>
+<meta name="claude:search" content="Careful micro-step guide for adding a small LiPo battery and a TP4056 USB-C charger board to an ESP32-C3 desk robot. Each step has a highlighted diagram and a checkbox, with a charge-current safety check from the battery's mAh label. A beginner electronics battery wiring tutorial.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--grey:light-dark(#666,#a3a3a3);--line:light-dark(#e3e3e3,#2a2a2a);--red:#e4002b;--panel:light-dark(#f4f4f1,#1a1a1a);--ok:light-dark(#0a7d3b,#3ecf7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{border-top:8px solid var(--red);max-width:1240px;margin:auto;padding:20px 20px 4px}
+h1{font:800 clamp(30px,5vw,48px)/1.05 Archivo,sans-serif;font-stretch:112%;margin:0 0 8px}
+header p{margin:0;color:var(--grey);max-width:66ch}
+main{max-width:1240px;margin:auto;padding:14px 20px 48px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.fig{position:sticky;top:12px;background:var(--panel);padding:10px}
+@media(max-width:860px){.fig{position:static}}
+svg{width:100%;height:auto;display:block}
+.part{font:600 13px Archivo,sans-serif;color:var(--red);margin:0}
+.num{font:800 60px/1 Archivo,sans-serif;font-stretch:112%;color:var(--red)}
+h2{font:800 25px/1.15 Archivo,sans-serif;margin:4px 0 10px}
+.body p{margin:0 0 10px}.body ul{margin:0 0 10px;padding-left:20px}.body li{margin:3px 0}
+.warn{border-left:4px solid var(--red);background:var(--panel);padding:8px 12px;margin:10px 0}
+.good{border-left:4px solid var(--ok);background:var(--panel);padding:8px 12px;margin:10px 0}
+.bar{display:flex;gap:3px;margin:8px 0 14px}.bar i{flex:1;height:6px;background:var(--line)}.bar i.done{background:var(--ink)}.bar i.on{background:var(--red)}
+label.ck{display:flex;gap:10px;align-items:center;font-weight:600;padding:10px 12px;border:2px solid var(--ink);margin:12px 0;cursor:pointer;min-height:44px}
+label.ck input{width:22px;height:22px;accent-color:var(--red)}
+.nav{display:flex;gap:10px;flex-wrap:wrap}
+button{font:600 16px Archivo,sans-serif;min-height:44px;padding:8px 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;border-radius:0}
+button.sec{background:transparent;color:var(--ink)}
+button:disabled{opacity:.3;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input[type=number]{font:600 18px Archivo,sans-serif;width:9em;padding:8px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);min-height:44px}
+#mahOut{margin-top:10px}
+.hl{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.hl{animation:none}}
+.small{font-size:13px;color:var(--grey)}
+#wBm,#wOm{filter:drop-shadow(0 0 1.5px #fff)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Battery power, one tiny step at a time</h1>
+  <p>Desk Buddy step 6. Tick each box before moving on. The picture lights up the part you're working on. A lithium battery is safe when handled correctly, and every step here is about handling it correctly.</p>
+</header>
+<main>
+  <div class="fig">
+    <svg id="svg" viewBox="0 0 600 470" role="img" aria-label="Battery, charger board and ESP32 wiring diagram">
+      <!-- battery -->
+      <g id="bat">
+        <rect x="30" y="40" width="150" height="110" rx="10" fill="#f1c40f" stroke="#b8860b" stroke-width="3"/>
+        <rect x="30" y="40" width="150" height="40" rx="10" fill="#fff8d6"/>
+        <text x="105" y="66" text-anchor="middle" font-size="15" font-weight="700" fill="#333">LiPo 3.7 V</text>
+        <text x="105" y="118" text-anchor="middle" font-size="13" fill="#333">label: ____ mAh</text>
+      </g>
+      <!-- charger -->
+      <g id="chg">
+        <rect x="250" y="30" width="150" height="240" rx="6" fill="#1b3a8a"/>
+        <rect x="290" y="14" width="70" height="40" rx="8" fill="#a9aeb3"/>
+        <text x="325" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="#222">USB-C</text>
+        <rect x="300" y="110" width="50" height="40" fill="#111"/>
+        <text x="325" y="175" text-anchor="middle" font-size="12" fill="#cfd8ff">TP4056</text>
+        <circle id="ledR" cx="282" cy="80" r="6" fill="#5a1a1a"/><circle id="ledB" cx="368" cy="80" r="6" fill="#1a2a5a"/>
+        <text x="282" y="100" text-anchor="middle" font-size="10" fill="#cfd8ff">CHRG</text><text x="368" y="100" text-anchor="middle" font-size="10" fill="#cfd8ff">FULL</text>
+      </g>
+      <g font-size="13" font-weight="700" text-anchor="middle">
+        <g id="pOm"><rect x="256" y="228" width="30" height="30" fill="#c9a227"/><text x="271" y="290" fill="var(--ink)">OUT−</text></g>
+        <g id="pBm"><rect x="292" y="228" width="30" height="30" fill="#c9a227"/><text x="307" y="306" fill="var(--ink)">B−</text></g>
+        <g id="pBp"><rect x="328" y="228" width="30" height="30" fill="#c9a227"/><text x="343" y="306" fill="var(--ink)">B+</text></g>
+        <g id="pOp"><rect x="364" y="228" width="30" height="30" fill="#c9a227"/><text x="379" y="290" fill="var(--ink)">OUT+</text></g>
+      </g>
+      <!-- ESP32 -->
+      <g id="esp">
+        <rect x="440" y="300" width="130" height="150" rx="8" fill="#141414"/>
+        <rect x="480" y="282" width="50" height="30" rx="6" fill="#a9aeb3"/>
+        <text x="505" y="301" text-anchor="middle" font-size="11" font-weight="700" fill="#222">USB-C</text>
+        <text x="505" y="420" text-anchor="middle" font-size="13" font-weight="700" fill="#ddd">ESP32-C3</text>
+        <circle cx="556" cy="330" r="6" fill="#c9a227"/><text x="545" y="334" text-anchor="end" font-size="12" font-weight="700" fill="#fff">5V</text>
+        <circle cx="556" cy="355" r="6" fill="#c9a227"/><text x="545" y="359" text-anchor="end" font-size="12" font-weight="700" fill="#fff">G</text>
+        <circle cx="556" cy="380" r="6" fill="#c9a227"/><text x="545" y="384" text-anchor="end" font-size="12" font-weight="700" fill="#fff">3.3 ✗</text>
+      </g>
+      <!-- wires -->
+      <path id="wBm" d="M80 150 C80 210 270 200 307 243" fill="none" stroke="#222" stroke-width="6" stroke-linecap="round"/>
+      <path id="wBp" d="M130 150 C130 190 320 190 343 243" fill="none" stroke="#e4002b" stroke-width="6" stroke-linecap="round"/>
+      <path id="wOp" d="M379 258 L379 284 L420 284 M464 284 C560 284 590 310 556 330" fill="none" stroke="#e4002b" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 0"/>
+      <path id="wOm" d="M271 258 C271 380 430 360 556 355" fill="none" stroke="#222" stroke-width="6" stroke-linecap="round"/>
+      <g id="sw"><rect x="420" y="273" width="44" height="22" rx="4" fill="#666"/><rect x="424" y="277" width="16" height="14" fill="#ddd"/><text x="442" y="268" text-anchor="middle" font-size="11" fill="var(--ink)">switch</text></g>
+      <g id="tape"><rect x="112" y="150" width="36" height="22" fill="#4a90d9" opacity=".9"/><text x="130" y="186" text-anchor="middle" font-size="11" fill="var(--ink)">tape</text></g>
+    </svg>
+    <p class="small">Your charger's pad labels may sit in a different order. Always read the tiny print on your board.</p>
+  </div>
+  <div>
+    <p class="part" id="part"></p>
+    <div class="num" id="num"></div>
+    <div class="bar" id="bar"></div>
+    <h2 id="title"></h2>
+    <div class="body" id="body"></div>
+    <label class="ck" id="ckWrap"><input type="checkbox" id="ck"> <span id="ckText"></span></label>
+    <div class="nav"><button id="prev" class="sec" type="button">Back</button><button id="next" type="button">Next step</button></div>
+  </div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const S=[
+ {p:'Part A: Safety first',t:'4 battery rules',show:['bat'],hl:['bat'],
+  b:`<ul><li><b>Red and black must never touch</b>, not even for a second. That's a short circuit: sparks, heat, maybe fire.</li>
+  <li><b>Never cut both battery wires at once</b> with metal scissors. The blades join them.</li>
+  <li><b>Never</b> bend, poke or press the yellow battery, or put the hot iron near its body.</li>
+  <li>Work on a <b>wooden table, not metal</b>. Keep a glass of sand or a metal box nearby to drop a battery in if it ever gets hot or puffs up.</li></ul>`,
+  ck:'I understand the 4 rules'},
+ {p:'Part A: Safety first',t:'Look at the battery',show:['bat'],hl:['bat'],
+  b:`<p>Hold it and check:</p><ul><li>Is it <b>flat</b>, not swollen or puffy like a pillow?</li><li>Are both wires whole, with no bare copper showing except at the very ends?</li></ul>
+  <div class="warn">If it's <b>puffy or damaged, stop.</b> Don't use it. Put it aside for e-waste recycling.</div>`,
+  ck:'The battery is flat and the wires are fine'},
+ {p:'Part A: Safety first',t:'Is 1 amp too much for it?',show:['bat','chg'],hl:['bat'],calc:true,
+  b:`<p>Your charger pushes about <b>1000 mA (1 amp)</b> into the battery. A battery should take <b>no more than its own mAh number</b>. Find the label on the battery, usually a number like <b>500mAh</b> or a code like <b>503035</b>, and type the mAh below.</p>
+  <p><input type="number" id="mah" min="50" max="10000" step="10" placeholder="e.g. 500" aria-label="Battery capacity in mAh"> mAh</p><div id="mahOut"></div>`,
+  ck:'My battery is safe for this charger (green message above)'},
+ {p:'Part B: Battery → charger',t:'Find B+ and B−',show:['bat','chg','pads'],hl:['pBp','pBm'],
+  b:`<p>On the charger board, at the end <b>away from the USB-C port</b>, there are small gold pads. Read their tiny labels:</p>
+  <ul><li><b>B+</b> and <b>B−</b>: the <b>battery</b> goes here.</li><li><b>OUT+</b> and <b>OUT−</b>: the <b>buddy</b> goes here later.</li></ul>
+  <p>Mixing them up is the most common mistake. Find <b>B+</b> and <b>B−</b> with your eyes before you continue.</p>`,
+  ck:'I found B+ and B− on my board'},
+ {p:'Part B: Battery → charger',t:'Prepare: protect the red wire',show:['bat','chg','pads','tape'],hl:['tape'],
+  b:`<ul><li>Unplug <b>every</b> USB cable. Nothing is connected to anything.</li>
+  <li>Wrap the <b>red</b> wire's bare tip in a small piece of <b>tape</b>. Now it can't touch the black one while you work.</li>
+  <li>Heat the iron and tin the <b>B−</b> pad with a little blob of solder.</li></ul>`,
+  ck:'Red tip is taped, B− pad has a little solder on it'},
+ {p:'Part B: Battery → charger',t:'Solder BLACK to B−',show:['bat','chg','pads','tape','wBm'],hl:['wBm','pBm'],
+  b:`<ul><li>Lay the black wire's bare tip <b>on the B− pad</b>.</li><li>Touch the iron on top for <b>2 seconds</b> until the blob melts around the wire, then lift the iron and hold the wire still for 5 seconds.</li>
+  <li>Give it a <b>gentle tug</b>. It must not move.</li></ul>
+  <div class="warn">Keep the iron on the pad, never on the battery. Don't hold it there longer than 3 seconds.</div>`,
+  ck:'Black wire is soldered to B− and passes the tug test'},
+ {p:'Part B: Battery → charger',t:'Solder RED to B+',show:['bat','chg','pads','wBm','wBp'],hl:['wBp','pBp'],
+  b:`<ul><li>Tin the <b>B+</b> pad first, the same way.</li><li>Remove the tape from the red wire.</li><li>Lay the red tip on <b>B+</b>, melt it on for 2 seconds, hold still, and tug-test it.</li></ul>`,
+  ck:'Red wire is soldered to B+ and passes the tug test'},
+ {p:'Part B: Battery → charger',t:'Check for bridges',show:['bat','chg','pads','wBm','wBp'],hl:['pBp','pBm'],
+  b:`<p>Look closely, using your phone camera zoomed in:</p><ul><li>Is there any solder <b>joining B+ to B−</b>, or touching OUT pads? There must be a <b>gap</b>.</li><li>Is there a stray thin copper strand poking toward the next pad? Cut it off.</li></ul>
+  <div class="warn">If the battery or board feels <b>warm right now</b> without anything plugged in, there's a short. Unsolder the red wire straight away.</div>`,
+  ck:'Clean gap between the pads, nothing is warm'},
+ {p:'Part B: Battery → charger',t:'Charge test',show:['bat','chg','pads','wBm','wBp','ledR'],hl:['ledR'],charge:true,
+  b:`<p>Plug a USB-C cable from your laptop into the <b>charger board</b> (not the ESP32).</p><ul><li><b>Red LED</b> = charging.</li><li><b>Blue/green LED</b> = full.</li></ul>
+  <p>Wait 5 minutes, then touch the battery. <b>Slightly warm is OK. Hot is not:</b> unplug it immediately and tell Claude.</p>
+  <p>Charge it until the blue/green LED comes on, then unplug.</p>`,
+  ck:'The LED lit up and the battery stayed cool or slightly warm'},
+ {p:'Part C: Charger → buddy',t:'Unplug the ESP32',show:['bat','chg','pads','wBm','wBp','esp'],hl:['esp'],
+  b:`<div class="warn"><b>Very important:</b> the ESP32's USB-C must <b>never</b> be plugged in while the battery is connected to it. Laptop power could flow backwards into the battery. Unplug it now.</div>
+  <p>Also unplug the charger board's USB-C.</p>`,
+  ck:'Both USB cables are unplugged'},
+ {p:'Part C: Charger → buddy',t:'OUT− to G',show:['bat','chg','pads','wBm','wBp','esp','wOm'],hl:['wOm','pOm'],
+  b:`<p>Solder a jumper wire (or a pin) onto <b>OUT−</b>. Plug its other end into the breadboard row of the ESP32's <b>G</b> pin, the same row as the screen's black wire.</p>`,
+  ck:'OUT− is connected to G'},
+ {p:'Part C: Charger → buddy',t:'OUT+ to 5V (not 3.3!)',show:['bat','chg','pads','wBm','wBp','esp','wOm','wOp','sw'],hl:['wOp','pOp'],
+  b:`<p>Solder a jumper wire onto <b>OUT+</b>. Its other end goes to the ESP32's <b>5V</b> pin (right side, top, next to the USB).</p>
+  <ul><li><b>5V</b>, never 3.3. The board turns the battery's 3.7 V into the clean 3.3 V it needs. Battery voltage on the 3.3 pin can damage the board.</li>
+  <li>Got a small <b>slide switch</b>? Put it in this red wire. Then "off" really means off.</li></ul>
+  <p>The buddy's screen should light up as soon as this wire goes in. 🎉</p>`,
+  ck:'The eyes are on, running from the battery'},
+ {p:'Part D: Daily rules',t:'Living with a battery',show:['bat','chg','pads','wBm','wBp','esp','wOm','wOp','sw'],hl:['sw'],
+  b:`<div class="good"><b>To charge:</b> plug USB-C into the <b>charger board</b>. The buddy can keep running while it charges.</div>
+  <div class="warn"><b>To upload new code:</b> first pull out the <b>OUT+ → 5V</b> wire (or switch off), <b>then</b> plug USB into the ESP32.</div>
+  <ul><li>Don't leave it charging overnight or unattended at first. Watch the first few charges.</li><li>If it ever gets hot, smells strange or puffs up, unplug it and move it away from anything that can burn.</li></ul>`,
+  ck:'I know the two USB rules'}];
+let i=0;const done=S.map(()=>false);
+const ALL=['bat','chg','pads','tape','wBm','wBp','wOm','wOp','esp','sw','ledR'];
+function mahCheck(){const v=+$('mah').value,o=$('mahOut');if(!v){o.innerHTML='';return}
+  if(v>=1000)o.innerHTML=`<div class="good"><b>${v} mAh: safe.</b> 1 A is within this battery's limit. Tick the box and go on.</div>`;
+  else o.innerHTML=`<div class="warn"><b>${v} mAh: 1 A is too much</b> (about ${(1000/v).toFixed(1)}× its limit). Charging like this can overheat it. <b>Don't charge yet.</b> Options: tell Claude the number, and Claude will show you how to change one tiny resistor to make the charger gentler, or use a battery of 1000 mAh or more. You can still do the soldering steps, but skip the charge test.</div>`}
+function show(){
+  const s=S[i];
+  $('part').textContent=s.p;$('num').textContent=i+1;$('title').textContent=s.t;$('body').innerHTML=s.b;
+  $('ckText').textContent=s.ck;$('ck').checked=done[i];
+  $('bar').innerHTML=S.map((_,k)=>`<i class="${k===i?'on':done[k]?'done':''}"></i>`).join('');
+  $('prev').disabled=i===0;$('next').disabled=!done[i]||i===S.length-1;$('next').textContent=i===S.length-1?'All done':'Next step';
+  const pads=['pOm','pBm','pBp','pOp'];
+  ALL.forEach(id=>{if(id==='pads')return;const e=$(id);if(e)e.style.display=s.show.includes(id)?'':'none'});
+  pads.forEach(id=>$(id).style.display=s.show.includes('pads')?'':'none');
+  document.querySelectorAll('#svg .hl').forEach(e=>e.classList.remove('hl'));
+  s.hl.forEach(id=>$(id)&&$(id).classList.add('hl'));
+  $('ledR').setAttribute('fill',s.charge?'#ff2a2a':'#5a1a1a');
+  if(s.calc){$('mah').addEventListener('input',mahCheck);mahCheck()}
+}
+$('ck').onchange=e=>{done[i]=e.target.checked;show()};
+$('prev').onclick=()=>{if(i>0){i--;show()}};
+$('next').onclick=()=>{if(done[i]&&i<S.length-1){i++;show();scrollTo({top:0,behavior:'smooth'})}};
+show();
+}
+</script>
+</body>
+</html>

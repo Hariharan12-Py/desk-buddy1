@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desk Buddy: connect the screen</title>
+<meta name="claude:search" content="Step-by-step interactive wiring guide for connecting a 0.96 inch OLED screen to an ESP32-C3 Super Mini on a breadboard. Press Next to add one coloured jumper wire at a time, and tap any pin to learn what it does. A beginner breadboard diagram for an electronics desk robot project.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--grey:light-dark(#6b6b6b,#a0a0a0);--line:light-dark(#e3e3e3,#2a2a2a);--red:#e4002b;--board:light-dark(#f4f4f1,#1b1b1b);--hole:light-dark(#c9c9c4,#3a3a3a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{border-top:8px solid var(--ink);padding:22px 20px 6px;max-width:1240px;margin:auto}
+h1{font:800 clamp(30px,5vw,48px)/1.05 Archivo,sans-serif;font-stretch:112%;margin:0 0 8px}
+header p{margin:0;color:var(--grey);max-width:62ch}
+main{max-width:1240px;margin:auto;padding:12px 20px 40px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+svg{width:100%;height:auto;display:block}
+.stepnum{font:800 64px/1 Archivo,sans-serif;font-stretch:112%;color:var(--red)}
+#title{font:800 26px/1.15 Archivo,sans-serif;margin:6px 0 8px}
+#body{margin:0 0 14px}
+.nav{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+button{font:600 16px Archivo,sans-serif;min-height:44px;padding:8px 18px;border-radius:0;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.sec{background:transparent;color:var(--ink)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.dots{display:flex;gap:6px;margin-top:4px}
+.dots i{width:28px;height:6px;background:var(--line)}
+.dots i.on{background:var(--red)}
+table{border-collapse:collapse;width:100%;margin-top:18px;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--grey)}
+.sw{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;border:1px solid #0003}
+#info{border-left:4px solid var(--red);padding:8px 12px;margin-top:16px;min-height:3.2em;background:var(--board)}
+.pin{cursor:pointer}
+.pin:focus{outline:none}
+.pin:focus-visible circle,.pin:hover circle{stroke:var(--red);stroke-width:3}
+.cur{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.cur{animation:none}}
+.small{font-size:13px;color:var(--grey)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Connect the screen</h1>
+  <p>Desk Buddy step 2. Four wires join the OLED screen to the ESP32-C3. Press <b>Next</b> to add one wire at a time. Tap any gold pin to see what it does.</p>
+</header>
+<main>
+  <div>
+    <svg id="svg" viewBox="0 0 560 560" role="img" aria-label="Breadboard wiring diagram"></svg>
+    <p class="small">Turn your breadboard so the USB-C port points up, like the picture. If a printed label on your board doesn't match, trust your board.</p>
+  </div>
+  <div>
+    <div class="stepnum" id="num">0</div>
+    <div class="dots" id="dots"></div>
+    <h2 id="title"></h2>
+    <p id="body"></p>
+    <div class="nav"><button id="prev" class="sec" type="button">Back</button><button id="next" type="button">Next</button></div>
+    <div id="info">Tap a pin in the picture.</div>
+    <table>
+      <thead><tr><th>Wire</th><th>Screen pin</th><th>ESP32-C3 pin</th></tr></thead>
+      <tbody id="tbl"></tbody>
+    </table>
+  </div>
+</main>
+<script>
+{
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('svg');
+const X0=200,Y0=40,P=24;
+const rowY=r=>Y0+r*P;
+// ESP32-C3 Super Mini, USB pointing up, seen from the top
+const LEFT=['5','6','7','8','9','10','20','21'],RIGHT=['5V','G','3.3','4','3','2','1','0'];
+const PININFO={
+ '5V':'5V: power straight from USB. Too strong for this screen, so don\'t use it here.',
+ 'G':'G = GND, ground. Every circuit needs a way back. The black wire goes here.',
+ '3.3':'3.3: steady 3.3 volt power. The screen runs on this. The red wire goes here.',
+ '8':'GPIO 8: the SDA data line. The screen and the board send the picture data along this wire. The blue wire goes here. (It also drives the tiny blue LED, which is fine.)',
+ '9':'GPIO 9: the SCK/SCL clock line. It ticks so both sides stay in step. The yellow wire goes here.',
+ 'GND':'Screen GND: ground. Joins to G on the board.',
+ 'VDD':'Screen VDD: power in (same job as VCC). Joins to 3.3.',
+ 'SCK':'Screen SCK: the clock line (also called SCL). Joins to pin 9.',
+ 'SDA':'Screen SDA: the data line. Joins to pin 8.'};
+const LC=1,RC=6,OC=0,OR=[13,14,15,16]; // board pin columns, screen pin column & rows
+const WIRES=[
+ {name:'Black',col:'#222',from:'GND',to:'G',a:[2,OR[0]],b:[9,2]},
+ {name:'Red',col:'#e4002b',from:'VDD',to:'3.3',a:[3,OR[1]],b:[8,3]},
+ {name:'Yellow',col:'#f2c200',from:'SCK',to:'9',a:[2,OR[2]],b:[0,5]},
+ {name:'Blue',col:'#1c7ed6',from:'SDA',to:'8',a:[3,OR[3]],b:[0,4]}];
+const STEPS=[
+ {t:'Unplug the USB first',b:'Always wire with the power off. Your ESP32-C3 is already on the breadboard, with USB-C pointing up. Each pin sits in its own row. The 5 holes in a row are joined inside, so a wire in the same row touches that pin.'},
+ {t:'Put the screen in',b:'Push the screen\'s 4 pins into the breadboard <b>in a line going down</b>, so each pin is in a <b>different row</b>, a few rows below the board. The screen faces you and hangs off the left edge. Read the labels: from the top they are GND, VDD, SCK, SDA.'},
+ {t:'Black wire: GND to G',b:'One end in a free hole in the <b>GND</b> row of the screen. The other end in a free hole in the row of the board\'s <b>G</b> pin (right side, 2nd from the top).'},
+ {t:'Red wire: VDD to 3.3',b:'Screen <b>VDD</b> row to the board\'s <b>3.3</b> pin row (right side, 3rd from the top). <b>Not 5V</b>, the top one.'},
+ {t:'Yellow wire: SCK to 9',b:'Screen <b>SCK</b> row to the board\'s <b>9</b> pin row (left side, 5th from the top).'},
+ {t:'Blue wire: SDA to 8',b:'Screen <b>SDA</b> row to the board\'s <b>8</b> pin row (left side, 4th from the top).'},
+ {t:'Check, then tell Claude "wired"',b:'Is each wire in the same row as its pin? Is red on <b>3.3</b>, not 5V? Are the screen\'s 4 pins in 4 different rows? Then plug the USB back in and type <b>wired</b> in the chat. Claude will put "Hello" on the screen.'}];
+let step=0;
+const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const hx=c=>c<5?X0+c*P:X0+5*P+44+(c-5)*P;
+function info(k){document.getElementById('info').textContent=PININFO[k]||k}
+function draw(){
+  svg.innerHTML='';
+  el('rect',{x:X0-22,y:Y0-26,width:hx(9)-X0+44,height:rowY(19)-Y0+52,fill:'var(--board)',stroke:'var(--line)'});
+  el('rect',{x:hx(4)+12,y:Y0-26,width:hx(5)-hx(4)-24,height:rowY(19)-Y0+52,fill:'var(--line)'});
+  for(let r=0;r<20;r++)for(let c=0;c<10;c++)el('rect',{x:hx(c)-4,y:rowY(r)-4,width:8,height:8,fill:'var(--hole)'});
+  // board
+  const bx=hx(LC)-14,bw=hx(RC)-hx(LC)+28;
+  el('rect',{x:bx,y:rowY(0)-6,width:bw,height:rowY(8)-rowY(0)+12,rx:6,fill:'#141414'});
+  el('rect',{x:(hx(LC)+hx(RC))/2-22,y:rowY(0)-30,width:44,height:34,rx:6,fill:'#9aa0a6'});
+  el('text',{x:(hx(LC)+hx(RC))/2,y:rowY(0)-10,'text-anchor':'middle','font-size':11,fill:'#222','font-weight':600}).textContent='USB-C';
+  el('rect',{x:(hx(LC)+hx(RC))/2-18,y:rowY(3),width:36,height:36,fill:'#2b2b2b'});
+  el('text',{x:(hx(LC)+hx(RC))/2,y:rowY(6)+4,'text-anchor':'middle','font-size':12,fill:'#ddd','font-weight':600}).textContent='ESP32-C3';
+  const pin=(x,y,k,lab,anchor)=>{const g=el('g',{class:'pin',tabindex:0,role:'button','aria-label':'pin '+k});
+    el('circle',{cx:x,cy:y,r:6,fill:'#c9a227',stroke:'#7a5f00'},g);
+    el('text',{x:anchor==='start'?x+11:x-11,y:y+4,'text-anchor':anchor,'font-size':12,'font-weight':600,fill:'#fff'},g).textContent=lab;
+    g.onclick=()=>info(k);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();info(k)}}};
+  LEFT.forEach((k,i)=>pin(hx(LC),rowY(i+1),k,k,'start'));
+  RIGHT.forEach((k,i)=>pin(hx(RC),rowY(i+1),k,k,'end'));
+  // screen
+  if(step>=1){
+    const sy=rowY(OR[0])-34,sx=40;
+    el('rect',{x:sx,y:sy,width:hx(OC)-sx+16,height:rowY(OR[3])-sy+34,rx:6,fill:'#1f4fb8',class:step===1?'cur':''});
+    el('rect',{x:sx+12,y:sy+18,width:hx(OC)-sx-60,height:rowY(OR[3])-sy-2,fill:'#0b0b0b'});
+    el('text',{x:sx+12+(hx(OC)-sx-60)/2,y:sy+12,'text-anchor':'middle','font-size':11,fill:'#fff','font-weight':600}).textContent='OLED screen';
+    ['GND','VDD','SCK','SDA'].forEach((k,i)=>{const g=el('g',{class:'pin',tabindex:0,role:'button','aria-label':'screen pin '+k});
+      el('circle',{cx:hx(OC),cy:rowY(OR[i]),r:6,fill:'#c9a227',stroke:'#7a5f00'},g);
+      el('text',{x:hx(OC)-11,y:rowY(OR[i])+4,'text-anchor':'end','font-size':12,'font-weight':600,fill:'#fff'},g).textContent=k;
+      g.onclick=()=>info(k);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();info(k)}}});
+  }
+  // wires
+  WIRES.forEach((w,i)=>{
+    if(step<i+2)return;
+    const [ac,ar]=w.a,[bc,br]=w.b,ax=hx(ac),ay=rowY(ar),bx2=hx(bc),by=rowY(br);
+    const right=bc>4,mid=right?hx(9)+24+i*8:X0-36-i*10;
+    const d=right?`M${ax} ${ay} C${ax} ${ay+40} ${mid} ${ay+30} ${mid} ${(ay+by)/2} S${bx2+30} ${by} ${bx2} ${by}`
+                 :`M${ax} ${ay} C${ax} ${ay-110} ${bx2-60} ${by} ${bx2} ${by}`;
+    el('path',{d,fill:'none',stroke:'#fff','stroke-width':9,'stroke-linecap':'round',opacity:.85});
+    el('path',{d,fill:'none',stroke:w.col,'stroke-width':6,'stroke-linecap':'round',class:step===i+2?'cur':''});
+    el('circle',{cx:ax,cy:ay,r:5,fill:w.col,stroke:'#fff','stroke-width':1.5});el('circle',{cx:bx2,cy:by,r:5,fill:w.col,stroke:'#fff','stroke-width':1.5});
+  });
+  const s=STEPS[step];
+  document.getElementById('num').textContent=step;
+  document.getElementById('title').textContent=s.t;
+  document.getElementById('body').innerHTML=s.b;
+  document.getElementById('prev').disabled=step===0;
+  document.getElementById('next').disabled=step===STEPS.length-1;
+  document.getElementById('dots').innerHTML=STEPS.map((_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('');
+}
+document.getElementById('tbl').innerHTML=WIRES.map(w=>`<tr><td><span class="sw" style="background:${w.col}"></span>${w.name}</td><td>${w.from}</td><td>${w.to}</td></tr>`).join('');
+document.getElementById('prev').onclick=()=>{if(step>0){step--;draw()}};
+document.getElementById('next').onclick=()=>{if(step<STEPS.length-1){step++;draw()}};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')document.getElementById('next').click();if(e.key==='ArrowLeft')document.getElementById('prev').click()});
+draw();
+}
+</script>
+</body>
+</html>
