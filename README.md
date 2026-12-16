@@ -19,14 +19,14 @@ Built step by step on an **ESP32-C3 Super Mini** with a **0.96" OLED** screen, a
 - **Bluetooth** with the Android **Chronos** app: wakes up happy when you arrive, gets sleepy when you leave, shows notifications and incoming calls.
 - **Low-battery icon** on the eyes screen (needs the 2-resistor divider, see step 6).
 
+All times can be changed at the top of [`eyes/eyes.ino`](eyes/eyes.ino) under `settings you can change`.
+
 ## Interactive wiring guides
 
 Click through these step by step in your browser:
 
 - [Screen (OLED) wiring](https://manojkanur.github.io/desk-buddy/docs/oled-wiring.html)
 - [Battery and charger wiring](https://manojkanur.github.io/desk-buddy/docs/battery.html)
-
-All times can be changed at the top of [`eyes/eyes.ino`](eyes/eyes.ino) under `settings you can change`.
 
 ## Parts
 
