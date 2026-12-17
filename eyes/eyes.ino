@@ -1,4 +1,4 @@
-// Desk Buddy: animated eyes on an ESP32-C3 Super Mini + SH1106 OLED + TTP223 touch.
+// Desk Buddy: ESP32-S3 SuperMini + SSD1306 OLED + TTP223 touch.
 // Screen: GND->G, VDD->3.3, SCK->9, SDA->8   Touch: VCC->3.3, GND->G, I/O->2
 // Battery: two equal resistors OUT+ -> pin 3 -> G (optional)
 //
@@ -17,7 +17,7 @@
 #include <ChronosESP32.h>
 #include "secrets.h"     // WIFI_SSID and WIFI_PASS
 #include <U8g2lib.h>
-U8G2_SH1106_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
+U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
 WebServer server(80);
 ChronosESP32 watch("Desk Buddy");   // shows up in the Chronos app with this name
 
@@ -230,8 +230,8 @@ void setup() {
   pinMode(TOUCH, INPUT_PULLDOWN);
   Wire.begin(8, 9);
   oled.begin();
-  wipeAllColumns();
-  analogSetPinAttenuation(BAT_PIN, ADC_11db);
+  // Battery sensing disabled until a suitable divider is connected and verified.
+  // analogSetPinAttenuation(BAT_PIN, ADC_11db);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   configTzTime("IST-5:30", "pool.ntp.org", "time.google.com");   // India time
   // Internet time is real UTC, so show it as India time. (The phone sends local time; see loop.)
@@ -344,7 +344,7 @@ void loop() {
     else { waterDue = true; Serial.println("water reminder"); }
   }
   static uint32_t lastBat = 0;
-  if (now - lastBat > 2000) { lastBat = now; readBattery(); }
+  // Enable readBattery() only after connecting a verified battery divider.
   static bool online = false;
   if (!online && WiFi.status() == WL_CONNECTED) {
     online = true;
